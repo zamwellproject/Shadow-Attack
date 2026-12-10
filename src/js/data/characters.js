@@ -23,7 +23,8 @@
         attack: { row: 3, frames: 6, fps: 14, loop: false },
         heavy: { row: 4, frames: 8, fps: 12, loop: false },
         hurt: { row: 5, frames: 3, fps: 10, loop: false },
-        block: { row: 6, frames: 4, fps: 8, loop: true }
+        block: { row: 6, frames: 4, fps: 8, loop: true },
+        skill: { row: 7, frames: 8, fps: 12, loop: false }
       }
     },
     revenant: {
