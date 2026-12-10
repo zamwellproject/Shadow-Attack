@@ -138,7 +138,7 @@
       if(input.heavy){attack(f,"heavy");input.heavy=false}
       if(input.skill){attack(f,"skill");input.skill=false}
       if(input.dodge){dodge(f);input.dodge=false}
-      if(f.state!=="jump")f.state=f.block?"block":axis?"run":"idle";
+      if(f.attackTimer<=0&&f.dodgeTimer<=0&&f.state!=="jump")f.state=f.block?"block":axis?"run":"idle";
     }else{
       const dx=opponent.x-f.x,dist=Math.abs(dx);f.face=dx>=0?1:-1;f.aiClock-=dt;f.block=false;
       if(f.aiClock<=0){
@@ -148,7 +148,7 @@
         else if(dist>180&&Math.random()<.2&&f.onGround)jump(f);
       }
       f.vx=dist>82?f.face*f.speed:0;
-      f.state=f.block?"block":dist>82?"run":"idle";
+      if(f.attackTimer<=0&&f.dodgeTimer<=0)f.state=f.block?"block":dist>82?"run":"idle";
     }
     f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=CONFIG.gravity*dt;
     if(f.y>=floorY()){f.y=floorY();f.vy=0;f.onGround=true;if(f.state==="jump")f.state="idle"}
@@ -226,7 +226,7 @@
   $("restart").onclick=()=>resetGame(training);
   $("exit").onclick=()=>{active=false;paused=false;$("overlay").style.display="none";$("game").style.display="none";$("menu").style.display="flex";cancelAnimationFrame(raf)};
   document.querySelectorAll(".move-controls [data-key]").forEach(b=>bindHold(b,b.dataset.key));
-  document.querySelectorAll(".action-controls [data-key]").forEach(b=>bindHold(b,b.dataset.key,b.dataset.key!=="block"));
+  document.querySelectorAll(".action-controls [data-key]").forEach(b=>bindHold(b,b.dataset.key==="attack"?"light":b.dataset.key,b.dataset.key!=="block"));
   bindHold($("sa-dodge"),"dodge",true);bindHold($("sa-skill"),"skill",true);
   const keyMap={a:"left",arrowleft:"left",d:"right",arrowright:"right",w:"jump",arrowup:"jump",j:"light",k:"heavy",u:"skill"," ":"dodge",l:"block"};
   window.addEventListener("keydown",e=>{const k=e.key.toLowerCase(),a=keyMap[k];if(a){e.preventDefault();input[a]=true}if(k==="escape"&&active)pause()},{passive:false});
