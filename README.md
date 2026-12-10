@@ -11,11 +11,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the folder contract and
 [assets/README.md](assets/README.md) for asset naming rules.
 
 ## Status
-- Current game runtime: Phase 2 single-player combat prototype.
-- Architecture groundwork: character registry and cached image/sprite-sheet loader.
-- Not yet implemented: integrated sprite animation playback and online multiplayer.
+- Current game runtime: Phase 3 single-player combat engine (combo, energy, skill, dodge, block, hit stun, waves).
+- Sprite-sheet playback is connected to fighter states; the game uses silhouette rendering until real character sheets are added.
+- Online multiplayer is not implemented yet; server-authoritative rooms, reconnect, rematch, and spectator remain Phase 5 work.
 
 ## Adding a character
 Add its assets under `assets/characters/<id>/`, then register its stats and
-animation rows in `src/js/data/characters.js`. See the Wraith and Revenant
-definitions as examples.
+animation rows in `src/js/data/characters.js`. Follow the 1024 × 1024, 8-column × 8-row sheet contract in `assets/README.md`. See the Wraith and Revenant definitions as examples.
