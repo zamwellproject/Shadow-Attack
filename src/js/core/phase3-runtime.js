@@ -12,7 +12,7 @@
   const CONFIG = { gravity: 1480, comboWindow: .78, skillCost: 40, dodgeCost: 18, deadZone: .16 };
   const input = { left:false, right:false, jump:false, light:false, heavy:false, skill:false, dodge:false, block:false, axis:0 };
   let W=0,H=0,dpr=1,raf=0,last=0,active=false,paused=false,training=false,wave=1;
-  let hero=null,enemy=null,combo=0,comboTime=0,shake=0,flash=0,elapsed=0;
+  let hero=null,enemy=null,combo=0,comboTime=0,shake=0,flash=0,elapsed=0,selectedCharacterId="wraith";
   const particles=[];
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const floorY=()=>H*.79;
@@ -40,6 +40,25 @@
       const c=document.createElement("div");c.id="sa-combo";c.style.cssText="position:absolute;z-index:3;top:calc(max(16px,env(safe-area-inset-top)) + 50px);left:50%;transform:translateX(-50%);color:#e5c17f;font:800 12px 'Barlow Condensed',sans-serif;letter-spacing:.18em;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap";
       c.textContent="";$("game").appendChild(c);
     }
+
+    const menuInner=document.querySelector(".menu-inner");
+    if(menuInner&&!$("sa-character-select")){
+      const picker=document.createElement("section");picker.id="sa-character-select";
+      const label=document.createElement("div");label.className="sa-select-label";label.textContent="PILIH PETARUNG";picker.appendChild(label);
+      const list=document.createElement("div");list.className="sa-character-list";picker.appendChild(list);
+      const menuActions=$("menu").querySelector(".menu-actions");menuInner.insertBefore(picker,menuActions);
+      Object.values(registry).forEach(def=>{
+        const b=document.createElement("button");b.type="button";b.className="sa-character-option";b.dataset.character=def.id;
+        const mark=document.createElement("span");mark.className="sa-character-mark";mark.textContent=def.name.slice(0,1);
+        const copy=document.createElement("span");copy.className="sa-character-copy";
+        const name=document.createElement("b");name.textContent=def.name;
+        const detail=document.createElement("small");detail.textContent=def.faction+" · "+(def.skill?.name||"Special Skill");
+        copy.append(name,detail);b.append(mark,copy);
+        b.addEventListener("click",()=>{selectedCharacterId=def.id;renderCharacterPicker()});
+        list.appendChild(b);
+      });
+      renderCharacterPicker();
+    }
     const actions=document.querySelector(".action-controls");
     if(actions&&!$("sa-dodge")){
       const make=(id,label,small,cls)=>{const b=document.createElement("button");b.id=id;b.className="control "+cls;b.type="button";b.innerHTML=label+'<small style="display:block;font:700 7px Inter;opacity:.7">'+small+'</small>';actions.insertBefore(b,actions.firstChild);return b};
@@ -64,6 +83,7 @@
     }
   }
 
+  function renderCharacterPicker(){document.querySelectorAll(".sa-character-option").forEach(b=>{const on=b.dataset.character===selectedCharacterId;b.classList.toggle("selected",on);b.setAttribute("aria-pressed",on?"true":"false")})}
   function setMessage(text){const m=$("message");if(!m)return;m.textContent=text;m.classList.add("show");clearTimeout(setMessage.timer);setMessage.timer=setTimeout(()=>m.classList.remove("show"),850)}
   function toast(text){const m=$("message");if(!m)return;m.textContent=text;m.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>m.classList.remove("show"),650)}
   function particleBurst(x,y,color,count=12,power=220){
@@ -78,7 +98,9 @@
     if(def.assets?.sprite){assets.image(def.assets.sprite).then(img=>{this.sprite=img}).catch(()=>{this.spriteFailed=true})}
   }
   function spawn(){
-    const a=registry.wraith,b=registry.revenant;
+    const a=registry[selectedCharacterId]||registry.wraith;
+    const rivalId=Object.keys(registry).find(id=>id!==a.id)||a.id;
+    const b=registry[rivalId];
     hero=new Fighter(a,W*.27,true);enemy=new Fighter(b,W*.73,false);
     enemy.hp=training?100:Math.min(100+wave*7,165);enemy.maxHp=enemy.hp;
     enemy.speed=training?170:Math.min(115+wave*5,175);
@@ -86,6 +108,9 @@
   }
   function updateHud(){
     if(!hero||!enemy)return;
+    const heroLabel=document.querySelector(".player-hud:not(.enemy-hud) .hud-top span:first-child");
+    if(heroLabel)heroLabel.textContent=hero.def.name;
+    if($("enemyName"))$("enemyName").textContent=enemy.def.name;
     $("hpText").textContent=Math.ceil(hero.hp);$("hpBar").style.width=clamp(hero.hp/hero.maxHp*100,0,100)+"%";
     $("enemyHpText").textContent=Math.ceil(enemy.hp);$("enemyHpBar").style.width=clamp(enemy.hp/enemy.maxHp*100,0,100)+"%";
     const energy=$("sa-energy-fill");if(energy)energy.style.width=clamp(hero.energy,0,100)+"%";
@@ -98,8 +123,9 @@
   function attack(f,kind){
     if(f.dead||f.hurt>0||f.attackTimer>0||f.cooldown>0||f.dodgeTimer>0)return;
     if(kind==="skill"){
-      if(f.energy<CONFIG.skillCost){if(f.player)toast("ENERGY BELUM CUKUP");return}
-      f.energy-=CONFIG.skillCost;f.skillGlow=.62;f.attackTimer=.62;f.cooldown=.8;
+      const skill=f.def.skill||{};const cost=skill.cost??CONFIG.skillCost;
+      if(f.energy<cost){if(f.player)toast("ENERGY BELUM CUKUP");return}
+      f.energy-=cost;f.skillGlow=.62;f.attackTimer=.62;f.cooldown=skill.cooldown??.8;
       particleBurst(f.x+f.face*20,f.y-58,f.player?"#b59af7":"#ef7180",28,330);
     }else{f.attackTimer=kind==="heavy"?.43:.29;f.cooldown=kind==="heavy"?.56:.32}
     f.attackKind=kind;f.attackHit=false;state(f,kind);
@@ -108,16 +134,16 @@
   function resolveHit(a,t){
     const kind=a.attackKind,active=kind==="skill"?.40:kind==="heavy"?.27:.17;
     if(a.attackHit||a.attackTimer>active)return;
-    const reach=kind==="skill"?158:kind==="heavy"?108:84;
+    const reach=kind==="skill"?(a.def.skill?.reach||158):kind==="heavy"?108:84;
     if(Math.abs(t.x-a.x)>reach||Math.abs(t.y-a.y)>95)return;
     a.attackHit=true;
     if(t.invuln>0)return;
-    let damage=kind==="skill"?28:kind==="heavy"?19:11;
+    let damage=kind==="skill"?(a.def.skill?.damage||28):kind==="heavy"?19:11;
     damage=Math.round(damage*(a.def.stats.power||1));
     if(kind==="light"&&a.player&&combo>=3)damage+=5;
     if(t.block&&t.face===-a.face)damage=Math.max(2,Math.round(damage*.22));
     t.hp=Math.max(0,t.hp-damage);t.hurt=t.block?.07:.2;t.vx=a.face*(kind==="skill"?430:kind==="heavy"?315:190);
-    if(!t.block||damage>4){shake=kind==="skill"?14:kind==="heavy"?9:5;flash=.075;particleBurst((a.x+t.x)/2,t.y-58,kind==="skill"?"#b59af7":kind==="heavy"?"#e5bd79":"#8ce9f2",kind==="skill"?30:kind==="heavy"?21:13,300)}
+    if(!t.block||damage>4){shake=kind==="skill"?14:kind==="heavy"?9:5;flash=.075;particleBurst((a.x+t.x)/2,t.y-58,kind==="skill"?(a.def.skill?.color||"#b59af7"):kind==="heavy"?"#e5bd79":"#8ce9f2",kind==="skill"?30:kind==="heavy"?21:13,300)}
     if(a.player){a.energy=Math.min(100,a.energy+(kind==="light"?7:kind==="heavy"?10:0));updateHud()}
     updateHud();
   }
@@ -240,7 +266,8 @@
   document.addEventListener("touchmove",e=>{if(active)e.preventDefault()},{passive:false});
   document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
   addHud();resize();
-  const style=document.createElement("style");style.textContent="html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#app{position:fixed;inset:0;overflow:hidden}button,canvas{touch-action:none;-webkit-tap-highlight-color:transparent}@media(hover:none) and (pointer:coarse){#sa-stick{display:block!important}.move-controls{display:none!important}}";document.head.appendChild(style);
+  const style=document.createElement("style");style.textContent="html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#app{position:fixed;inset:0;overflow:hidden}button,canvas{touch-action:none;-webkit-tap-highlight-color:transparent}@media(hover:none) and (pointer:coarse){#sa-stick{display:block!important}.move-controls{display:none!important}}";
+  style.textContent+="#sa-character-select{margin-top:18px;max-width:440px}.sa-select-label{font-size:9px;letter-spacing:.2em;color:#9aa8ba;margin-bottom:8px;font-weight:800}.sa-character-list{display:flex;gap:8px}.sa-character-option{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #ffffff25;background:#ffffff08;text-align:left;color:#eef4fa}.sa-character-option.selected{border-color:#82e6f2;background:#82e6f218;box-shadow:inset 0 0 0 1px #82e6f233}.sa-character-mark{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#172838;border:1px solid #ffffff25;color:#82e6f2;font:900 20px \"Barlow Condensed\",sans-serif}.sa-character-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.sa-character-copy b{font:800 13px \"Barlow Condensed\",sans-serif;letter-spacing:.1em}.sa-character-copy small{font:500 8px Inter;color:#9aa8ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:650px){#sa-character-select{margin-top:12px}.sa-character-option{padding:7px;gap:6px}.sa-character-mark{width:28px;height:28px;flex-basis:28px}}";document.head.appendChild(style);
   const title=document.querySelector(".eyebrow");if(title)title.textContent="Phase 03 · Advanced combat";
   document.title="SHADOW ARENA — Phase 3";
 })();
