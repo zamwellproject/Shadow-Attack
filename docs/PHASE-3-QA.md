@@ -1,0 +1,27 @@
+# Phase 3 — manual QA checklist
+
+Run the GitHub Pages build in landscape orientation. Test on desktop Safari/Chrome and at least one iPhone/iPad browser.
+
+## Combat
+- [ ] Start Survival and Training from the menu.
+- [ ] Move left/right; jump; use light and heavy attacks.
+- [ ] Land three light attacks within the combo window and confirm the combo indicator.
+- [ ] Confirm light/heavy hits add energy and the skill consumes 40 energy.
+- [ ] Confirm dodge consumes 18 energy and grants a short invulnerability window.
+- [ ] Hold block while facing the opponent and confirm reduced incoming damage.
+- [ ] Confirm enemy AI attacks, wave progression, pause, restart, and return-to-menu.
+
+## Touch and layout
+- [ ] Use the virtual joystick and every action button in landscape.
+- [ ] Confirm controls remain inside the safe area on iPhone/iPad.
+- [ ] Swipe over the arena and confirm the page does not scroll.
+- [ ] Confirm double-tap zoom and browser context menu do not interrupt gameplay.
+- [ ] Rotate between portrait and landscape and confirm the layout recovers cleanly.
+
+## Asset fallback
+- [ ] With no sprite files present, confirm both fighters render as silhouettes.
+- [ ] Add a correctly formatted 1024 × 1024 sprite sheet and confirm animation rows load.
+- [ ] Test a missing or invalid sprite path and confirm the game still runs.
+
+## Known scope boundary
+Online multiplayer is not part of Phase 3. Do not treat local AI combat as network play.
