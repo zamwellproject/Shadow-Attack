@@ -170,8 +170,9 @@
     ctx.save();ctx.translate(x,y);ctx.scale(face,1);
     ctx.fillStyle="#0009";ctx.beginPath();ctx.ellipse(0,0,35,7,0,0,Math.PI*2);ctx.fill();
     if(f.sprite&&!f.spriteFailed&&f.def.frameWidth&&f.def.frameHeight){
-      const anim=f.def.animations?.[f.state]||f.def.animations?.idle;
-      if(anim){const frame=Math.floor(f.anim*anim.fps)%anim.frames,sx=frame*f.def.frameWidth,sy=anim.row*f.def.frameHeight;
+      const animKey=f.state==="light"?"attack":f.state==="dodge"?"run":f.state;
+      const anim=f.def.animations?.[animKey]||f.def.animations?.idle;
+      if(anim){const rawFrame=Math.floor(f.anim*anim.fps),frame=anim.loop?rawFrame%anim.frames:Math.min(anim.frames-1,rawFrame),sx=frame*f.def.frameWidth,sy=anim.row*f.def.frameHeight;
         if(sx+f.def.frameWidth<=f.sprite.width&&sy+f.def.frameHeight<=f.sprite.height){ctx.drawImage(f.sprite,sx,sy,f.def.frameWidth,f.def.frameHeight,-48,-122,96,122);ctx.restore();return}}
     }
     ctx.translate(0,f.onGround?0:Math.sin(f.anim*7)*3);
