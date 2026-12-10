@@ -28,3 +28,13 @@ Run the GitHub Pages build in landscape orientation. Test on desktop Safari/Chro
 
 ## Known scope boundary
 Online multiplayer is not part of Phase 3. Do not treat local AI combat as network play.
+
+
+## Phase 4 — Mobile and combat feel regression checks
+- [ ] iPhone/iPad landscape: every action control stays above the home-indicator safe area.
+- [ ] Joystick left/right moves; pushing upward triggers one jump per upward gesture.
+- [ ] Slide replaces the old jump button, travels forward, and stuns the opponent on contact.
+- [ ] Jump, slide, heavy attack, and character skill show independent cooldown feedback.
+- [ ] Basic light attack remains free of a cooldown timer.
+- [ ] Wave intro sequence completes before combat resumes; victory/defeat cinematic remains intact.
+- [ ] Verify touch controls with both portrait rotation prompt and landscape gameplay.
