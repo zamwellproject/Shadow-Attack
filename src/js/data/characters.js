@@ -6,6 +6,8 @@
     wraith: {
       id: "wraith",
       name: "Wraith",
+      frameWidth: 128,
+      frameHeight: 128,
       faction: "Veil",
       description: "A balanced shadow fighter.",
       stats: { health: 100, speed: 260, power: 1 },
@@ -27,6 +29,8 @@
     revenant: {
       id: "revenant",
       name: "Revenant",
+      frameWidth: 128,
+      frameHeight: 128,
       faction: "Hollow",
       description: "A relentless arena rival.",
       stats: { health: 110, speed: 185, power: 1.08 },
