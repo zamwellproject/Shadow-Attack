@@ -52,3 +52,14 @@ Online multiplayer is not part of Phase 3. Do not treat local AI combat as netwo
 - [ ] Basic Attack remains available without a cooldown timer.
 - [ ] Wave intro and victory/defeat cinematic complete without hiding the result controls.
 - [ ] Repeat on iPhone/iPad Safari and desktop keyboard; verify no browser page scroll or zoom during combat.
+
+
+## Phase 4.1 — Input regression fixes
+
+- [ ] Confirm joystick is created on iPhone/iPad touch browsers and pointer input moves the fighter left/right.
+- [ ] Push joystick upward to jump; release to neutral and verify jump does not repeat continuously.
+- [ ] Confirm the Slide control is a newly-created button, not the former Jump button with old listeners.
+- [ ] Tap Slide: it must trigger dash/stun logic and must not trigger Jump.
+- [ ] Tap Skill once: activation should show the skill name, bright expanding rings, energy arc, particles, and screen feedback.
+- [ ] Tap Skill during cooldown or with insufficient energy: show a clear message and do not consume energy.
+- [ ] Verify pointer and touch fallback paths, including pointer cancellation and release outside the joystick.
