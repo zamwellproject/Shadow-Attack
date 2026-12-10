@@ -139,6 +139,12 @@
   function jump(f){if(f.onGround&&!f.dead&&f.hurt<=0&&f.dodgeTimer<=0){f.vy=-560;f.onGround=false;state(f,"jump");particleBurst(f.x,f.y-4,f.player?"#82e6f2":"#ef7180",5,80)}}
   function dodge(f){if(f.dead||f.hurt>0||f.dodgeTimer>0||!f.onGround||f.energy<CONFIG.dodgeCost)return;f.energy-=CONFIG.dodgeCost;f.dodgeTimer=.27;f.invuln=.23;f.vx=f.face*570;state(f,"dodge");particleBurst(f.x,f.y-38,f.player?"#82e6f2":"#ef7180",10,130);if(f.player)updateHud()}
   function attack(f,kind){
+    if(kind==="skill"&&f.player){
+      const skill=f.def.skill||{},cost=skill.cost??CONFIG.skillCost;
+      if(f.energy<cost){toast("ENERGY BELUM CUKUP");return}
+      if(f.cooldown>0){toast("SKILL SEDANG COOLDOWN");return}
+      if(f.attackTimer>0||f.hurt>0||f.dodgeTimer>0){toast("TUNGGU GERAKAN SELESAI");return}
+    }
     if(f.dead||f.hurt>0||f.attackTimer>0||f.cooldown>0||f.dodgeTimer>0)return;
     if(kind==="skill"){
       const skill=f.def.skill||{};const cost=skill.cost??CONFIG.skillCost;
@@ -329,7 +335,7 @@
   $("start").onclick=()=>resetGame(false);$("training").onclick=()=>resetGame(true);
   $("how").onclick=()=>alert("Kontrol: A/D atau joystick untuk bergerak, W/↑ untuk lompat, J untuk serangan ringan, K untuk serangan berat, U untuk skill, Space untuk dodge, L untuk block. Skill memakai 40 energi; dodge memakai 18 energi.");
   $("pause").onclick=pause;
-  $("resume").onclick=()=>{if(hero&&hero.hp>0&&enemy&&enemy.hp<=0&&!training){nextWave();return}if(hero&&hero.hp<=0){resetGame(training);return}$("overlay").style.display="none";paused=false;active=true;last=performance.now()};
+  $("resume").onclick=()=>{if(hero&&hero.hp>0&&enemy&&enemy.hp<=0){if(!training)nextWave();else resetGame(true);return}if(hero&&hero.hp<=0){resetGame(training);return}$("overlay").style.display="none";paused=false;active=true;last=performance.now()};
   $("restart").onclick=()=>resetGame(training);
   $("exit").onclick=()=>{active=false;paused=false;$("overlay").style.display="none";$("game").style.display="none";$("menu").style.display="flex";cancelAnimationFrame(raf)};
   document.querySelectorAll(".move-controls [data-key]").forEach(b=>bindHold(b,b.dataset.key));
