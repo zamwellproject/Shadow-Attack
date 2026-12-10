@@ -11,7 +11,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the folder contract and
 [assets/README.md](assets/README.md) for asset naming rules.
 
 ## Status
-- Current game runtime: Phase 3 single-player combat engine (combo, energy, skill, dodge, block, hit stun, waves).
+- Current game runtime: Phase 3 single-player combat engine (combo, energy, character-specific skills, dodge, block, hit stun, waves), with a data-driven character selector.
 - Sprite-sheet playback is connected to fighter states; the game uses silhouette rendering until real character sheets are added.
 - Online multiplayer is not implemented yet; server-authoritative rooms, reconnect, rematch, and spectator remain Phase 5 work.
 
