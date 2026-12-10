@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080a10">
+<meta name="description" content="SHADOW ARENA — cinematic 2D shadow fighting game.">
+<title>SHADOW ARENA — Enter the Arena</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
+:root{--bg:#080a10;--panel:#10141e;--line:rgba(190,207,235,.15);--text:#f2f5fb;--muted:#8d98aa;--cyan:#74d9ed;--red:#ef5b67;--gold:#d7b77a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}body{overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{min-height:100svh;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 75% 20%,rgba(41,83,112,.22),transparent 38%),linear-gradient(115deg,#080a10 0%,#0b1019 52%,#11121a 100%)}
+.ambient{position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(90deg,rgba(5,7,12,.96) 0%,rgba(5,7,12,.75) 48%,rgba(5,7,12,.15) 100%),url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=2000&q=85') center/cover;opacity:.45;filter:saturate(.45)}
+.ambient:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080a10 0%,transparent 38%),radial-gradient(circle at 76% 42%,transparent 0 10%,rgba(5,7,12,.32) 48%,#080a10 100%)}
+.grain{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,5vw,76px);border-bottom:1px solid rgba(255,255,255,.08);background:rgba(5,7,12,.3);backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px;letter-spacing:.18em;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:22px}.brand-mark{width:30px;height:30px;border:1px solid var(--cyan);transform:rotate(45deg);display:grid;place-items:center;box-shadow:0 0 20px #74d9ed30}.brand-mark:after{content:"";width:10px;height:10px;background:var(--cyan);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.status{display:flex;align-items:center;gap:9px;color:#a9b3c3;font-size:10px;letter-spacing:.16em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:#72d6a4;box-shadow:0 0 12px #72d6a4}
+main{width:min(1320px,100%);margin:auto;padding:clamp(42px,8vh,90px) clamp(22px,7vw,100px) 40px;min-height:calc(100svh - 82px);display:flex;align-items:center}
+.hero{width:min(610px,100%);position:relative;padding-bottom:28px}
+.eyebrow{display:flex;align-items:center;gap:12px;color:var(--cyan);font-size:10px;font-weight:700;letter-spacing:.34em;text-transform:uppercase}.eyebrow:before{content:"";width:34px;height:1px;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+h1{font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(72px,12vw,148px);line-height:.78;letter-spacing:-.035em;margin:25px 0 20px;font-weight:900;text-transform:uppercase;text-shadow:0 8px 50px #000}.title-outline{color:transparent;-webkit-text-stroke:1px rgba(235,242,255,.78)}
+.subtitle{max-width:440px;color:#a9b3c2;font-size:13px;line-height:1.9;margin:0 0 30px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;max-width:440px}.btn{border:1px solid var(--line);background:rgba(255,255,255,.045);padding:16px 18px;text-align:left;display:flex;justify-content:space-between;align-items:center;min-height:58px;transition:.2s;letter-spacing:.1em;text-transform:uppercase;font-size:11px;font-weight:800}.btn:hover{border-color:var(--cyan);background:rgba(116,217,237,.09);transform:translateY(-2px)}.btn.primary{grid-column:1/-1;background:var(--cyan);color:#071018;border-color:var(--cyan);box-shadow:0 8px 35px #74d9ed20}.btn.primary:hover{background:#a4effb}.arrow{font-size:18px}.meta{display:flex;gap:22px;margin-top:30px;color:#778395;font-size:9px;letter-spacing:.16em;text-transform:uppercase}.meta span{display:flex;gap:7px;align-items:center}.meta b{color:#dbe5f2;font-weight:600}
+.art{position:absolute;right:3%;top:50%;transform:translateY(-48%);width:min(48vw,620px);height:min(72vh,650px);pointer-events:none;display:grid;place-items:center}
+.moon{position:absolute;width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d9e5e8,#8398a6 48%,#364653 72%,#18222c 100%);box-shadow:0 0 80px #9bd8ed28,0 0 180px #9bd8ed13;opacity:.72;right:15%;top:9%}
+.warrior{position:absolute;bottom:4%;right:25%;height:80%;width:48%;filter:drop-shadow(0 0 25px #06090f)}
+.warrior svg{width:100%;height:100%;overflow:visible}
+.art-label{position:absolute;right:2%;bottom:13%;writing-mode:vertical-rl;color:#8997a9;font-size:9px;letter-spacing:.35em;text-transform:uppercase}
+.scanline{position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.5}
+.footer{position:absolute;bottom:18px;left:clamp(20px,5vw,76px);right:clamp(20px,5vw,76px);display:flex;justify-content:space-between;color:#596475;font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+.screen{display:none;width:100%;max-width:900px;margin:auto}.screen.active{display:block;animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.screen-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:28px}.screen h2{font:800 clamp(42px,7vw,72px)/.9 'Barlow Condensed',sans-serif;margin:12px 0 0;text-transform:uppercase}.back{border:1px solid var(--line);background:#ffffff08;padding:11px 15px;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.panel{border:1px solid var(--line);background:linear-gradient(145deg,#141a25e8,#0d1119ed);padding:clamp(20px,4vw,34px);box-shadow:0 25px 80px #0005}.panel p{color:var(--muted);font-size:13px;line-height:1.8}.mode-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}.mode-card{min-height:145px;border:1px solid var(--line);padding:20px;background:linear-gradient(135deg,#ffffff0b,#ffffff02);text-align:left;transition:.2s}.mode-card:hover{border-color:var(--cyan);transform:translateY(-3px)}.mode-card small{color:var(--cyan);letter-spacing:.2em;font-size:9px}.mode-card h3{font:700 27px 'Barlow Condensed',sans-serif;margin:13px 0 5px}.mode-card p{font-size:11px;margin:0}
+.notice{border-left:2px solid var(--gold);padding:10px 14px;background:#d7b77a0c;color:#c9b991;font-size:11px;line-height:1.7;margin-top:20px}
+@media(max-width:850px){.art{right:-14%;opacity:.55;width:60vw}.hero{z-index:1}.ambient{background-position:60% center}}
+@media(max-width:600px){.topbar{height:66px}.status{font-size:8px}.brand{font-size:18px}main{min-height:calc(100svh - 66px);padding-top:48px;padding-bottom:70px}.art{width:78vw;right:-32%;height:60vh;opacity:.34}.actions{grid-template-columns:1fr}.btn.primary{grid-column:auto}.meta{flex-wrap:wrap;gap:12px}.footer{font-size:8px}.mode-grid{grid-template-columns:1fr}.screen-head{align-items:start;gap:12px;flex-direction:column}}
+@media(orientation:portrait) and (max-width:700px){.landscape-hint{display:flex}}
+.landscape-hint{display:none;position:fixed;inset:auto 12px 12px;z-index:5;padding:11px 14px;background:#111c;color:#dce8f3;border:1px solid var(--line);backdrop-filter:blur(12px);font-size:10px;letter-spacing:.08em;justify-content:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ambient"></div><div class="grain"></div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"></span> SHADOW ARENA</div>
+    <div class="status"><span class="dot"></span> SYSTEM ONLINE <span style="opacity:.35">/</span> PROTOTYPE 0.1</div>
+  </header>
+  <main>
+    <section class="hero" id="home">
+      <div class="eyebrow">A new shadow rises</div>
+      <h1>ENTER<br><span class="title-outline">THE</span><br>ARENA</h1>
+      <p class="subtitle">Di balik setiap bayangan, ada seorang petarung. Asah kemampuanmu, bertahan dari gelombang musuh, dan buktikan bahwa arena ini milikmu.</p>
+      <div class="actions">
+        <button class="btn primary" data-go="modes">Mulai perjalanan <span class="arrow">↗</span></button>
+        <button class="btn" data-go="multiplayer">Online battle <span class="arrow">⌁</span></button>
+        <button class="btn" data-go="settings">Pengaturan <span class="arrow">⚙</span></button>
+      </div>
+      <div class="meta"><span>MODE <b>SURVIVAL</b></span><span>FORMAT <b>2D FIGHTING</b></span><span>BUILD <b>0.1.0</b></span></div>
+    </section>
+    <section class="screen" id="modes">
+      <div class="screen-head"><div><div class="eyebrow">Choose your path</div><h2>Game modes</h2></div><button class="back" data-go="home">← Back</button></div>
+      <div class="panel"><p>Pilih cara untuk memasuki arena. Mode permainan akan diaktifkan bertahap selama pengembangan.</p>
+        <div class="mode-grid">
+          <button class="mode-card" data-go="survival"><small>01 / SOLO</small><h3>Survival</h3><p>Bertahan menghadapi gelombang musuh.</p></button>
+          <button class="mode-card" data-go="multiplayer"><small>02 / ONLINE</small><h3>Private PvP</h3><p>Buat room dan tantang temanmu.</p></button>
+          <button class="mode-card" data-go="training"><small>03 / PRACTICE</small><h3>Training</h3><p>Pelajari kontrol dan gerakan dasar.</p></button>
+          <button class="mode-card" data-go="coming"><small>04 / FUTURE</small><h3>Boss challenge</h3><p>Hadapi lawan dengan kemampuan unik.</p></button>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="multiplayer">
+      <div class="screen-head"><div><div class="eyebrow">Fight together, settle the score</div><h2>Online battle</h2></div><button class="back" data-go="modes">← Back</button></div>
+      <div class="panel"><div class="eyebrow">Private match / planned feature</div><h2 style="font-size:42px;margin-top:14px">Your room awaits.</h2><p>Private Room, kode undangan, Ready Check, Spectator, Reconnect, dan Rematch akan dihubungkan ke dedicated multiplayer server pada tahap integrasi online.</p><div class="notice">Multiplayer belum aktif pada prototype Tahap 1. Tidak ada room sungguhan yang dibuat pada versi ini.</div></div>
+    </section>
+    <section class="screen" id="survival">
+      <div class="screen-head"><div><div class="eyebrow">Endure the endless</div><h2>Survival mode</h2></div><button class="back" data-go="modes">← Back</button></div>
+      <div class="panel"><div class="eyebrow">Gameplay — coming in phase 2</div><h2 style="font-size:42px;margin-top:14px">Prepare your stance.</h2><p>Fondasi menu dan navigasi sudah siap. Tahap berikutnya akan menghadirkan Canvas game loop, karakter bayangan, physics, kontrol, dan sistem gelombang musuh.</p><button class="btn primary" style="margin-top:20px;width:100%" data-go="training">Lihat kontrol <span class="arrow">↗</span></button></div>
+    </section>
+    <section class="screen" id="training">
+      <div class="screen-head"><div><div class="eyebrow">Know your moves</div><h2>Controls</h2></div><button class="back" data-go="modes">← Back</button></div>
+      <div class="panel"><div class="mode-grid">
+        <div class="mode-card"><small>MOVE</small><h3>A / D</h3><p>Bergerak ke kiri dan kanan.</p></div>
+        <div class="mode-card"><small>JUMP</small><h3>W / ↑</h3><p>Melompat.</p></div>
+        <div class="mode-card"><small>ATTACK</small><h3>J</h3><p>Serangan ringan.</p></div>
+        <div class="mode-card"><small>HEAVY</small><h3>K</h3><p>Serangan berat.</p></div>
+      </div><p>Kontrol ini adalah rancangan awal dan akan disesuaikan ketika combat engine dibuat.</p></div>
+    </section>
+    <section class="screen" id="settings">
+      <div class="screen-head"><div><div class="eyebrow">Tune your experience</div><h2>Settings</h2></div><button class="back" data-go="home">← Back</button></div>
+      <div class="panel"><p><strong>Display</strong><br>Desain responsif aktif. Untuk pengalaman terbaik, gunakan orientasi landscape saat bermain.</p><p><strong>Audio</strong><br>Pengaturan audio akan tersedia saat sound engine ditambahkan.</p><p><strong>Build</strong><br>SHADOW ARENA Prototype 0.1.0 — Phase 1 foundation.</p></div>
+    </section>
+    <section class="screen" id="coming">
+      <div class="screen-head"><div><div class="eyebrow">In development</div><h2>Coming soon</h2></div><button class="back" data-go="modes">← Back</button></div>
+      <div class="panel"><p>Mode ini masuk roadmap pengembangan berikutnya.</p></div>
+    </section>
+  </main>
+  <div class="footer"><span>SHADOW ARENA © 2026</span><span>RISE FROM THE DARK</span></div>
+  <div class="landscape-hint">↻ Untuk pengalaman terbaik, putar perangkat ke landscape.</div>
+</div>
+<script>
+(() => {
+  const screens = ['home','modes','multiplayer','survival','training','settings','coming'];
+  function navigate(id) {
+    screens.forEach(name => {
+      const el = document.getElementById(name);
+      if (el) el.classList.toggle(name === id ? (id === 'home' ? 'hero' : 'active') : 'inactive', name === id);
+      if (el && name !== 'home') el.classList.toggle('active', name === id);
+      if (el && name === 'home') el.style.display = name === id ? 'block' : 'none';
+    });
+    if (id !== 'home') document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  }
+  document.addEventListener('click', e => {
+    const target = e.target.closest('[data-go]');
+    if (target) navigate(target.dataset.go);
+  });
+  navigate('home');
+})();
+</script>
+</body>
+</html>
