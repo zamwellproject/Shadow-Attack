@@ -61,17 +61,17 @@
       renderCharacterPicker();
     }
     const actions=document.querySelector(".action-controls");
-    if(actions&&!$("sa-dodge")){
+    if(actions&&!$("sa-skill")){
       const make=(id,label,small,cls)=>{const b=document.createElement("button");b.id=id;b.className="control "+cls;b.type="button";b.innerHTML=label+'<small style="display:block;font:700 7px Inter;opacity:.7">'+small+'</small>';actions.insertBefore(b,actions.firstChild);return b};
-      make("sa-slide","SLIDE","STUN","jump");
       make("sa-skill","SKILL","U","heavy");
       $("sa-skill").style.borderColor="#b59af7";
       $("sa-skill").style.background="linear-gradient(145deg,#443276ed,#17132aed)";
-      $("sa-dodge").style.fontSize="10px";
     }
     if(actions){
+      const oldJump=actions.querySelector("[data-key=jump]");
+      if(oldJump){oldJump.dataset.key="slide";oldJump.id="sa-slide";oldJump.classList.remove("jump");oldJump.classList.add("sa-slide-control");oldJump.innerHTML='<span class="sa-control-main">SLIDE</span><small class="sa-control-sub">STUN</small>';oldJump.setAttribute("aria-label","SLIDE - STUN")}
       const controlSpecs=[
-        ["[data-key=slide]","SLIDE","STUN","sa-slide-control"],
+        ["#sa-slide","SLIDE","STUN","sa-slide-control"],
         ["[data-key=block]","BERTAHAN","BLOCK","sa-block"],
         
         ["[data-key=heavy]","SENJATA","HEAVY","sa-weapon"],
@@ -83,7 +83,6 @@
         b.classList.add(cls);b.setAttribute("aria-label",label+" - "+sub);
         b.innerHTML='<span class="sa-control-main">'+label+'</span><small class="sa-control-sub">'+sub+'</small>';
       });
-      const oldJump=actions.querySelector("[data-key=jump]");if(oldJump){oldJump.dataset.key="slide";oldJump.classList.remove("jump");oldJump.classList.add("sa-slide-control");}
       const order=["[data-key=slide]","[data-key=block]","[data-key=heavy]","#sa-skill","[data-key=attack]"];
       order.forEach(selector=>{const b=actions.querySelector(selector);if(b)actions.appendChild(b)});
     }
@@ -350,7 +349,7 @@
   $("exit").onclick=()=>{active=false;paused=false;$("overlay").style.display="none";$("game").style.display="none";$("menu").style.display="flex";cancelAnimationFrame(raf)};
   document.querySelectorAll(".move-controls [data-key]").forEach(b=>bindHold(b,b.dataset.key));
   document.querySelectorAll(".action-controls [data-key]").forEach(b=>bindHold(b,b.dataset.key==="attack"?"light":b.dataset.key,b.dataset.key!=="block"));
-  bindHold($("sa-slide"),"slide",true);bindHold($("sa-skill"),"skill",true);
+  bindHold($("sa-skill"),"skill",true);
   const keyMap={a:"left",arrowleft:"left",d:"right",arrowright:"right",w:"jump",arrowup:"jump",j:"light",k:"heavy",u:"skill"," ":"slide",l:"block"};
   window.addEventListener("keydown",e=>{const k=e.key.toLowerCase(),a=keyMap[k];if(a){e.preventDefault();input[a]=true}if(k==="escape"&&active)pause()},{passive:false});
   window.addEventListener("keyup",e=>{const a=keyMap[e.key.toLowerCase()];if(a)input[a]=false});
