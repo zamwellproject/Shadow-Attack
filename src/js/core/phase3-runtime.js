@@ -16,7 +16,7 @@
   const particles=[];
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const floorY=()=>H*.79;
-  const touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
+  const touch=matchMedia("(pointer:coarse)").matches||("ontouchstart" in window)||Number(navigator.maxTouchPoints||0)>0;
 
   function resize(){
     dpr=Math.min(window.devicePixelRatio||1,2);
@@ -69,7 +69,7 @@
     }
     if(actions){
       const oldJump=actions.querySelector("[data-key=jump]");
-      if(oldJump){oldJump.dataset.key="slide";oldJump.id="sa-slide";oldJump.classList.remove("jump");oldJump.classList.add("sa-slide-control");oldJump.innerHTML='<span class="sa-control-main">SLIDE</span><small class="sa-control-sub">STUN</small>';oldJump.setAttribute("aria-label","SLIDE - STUN")}
+      if(oldJump){const slideButton=document.createElement("button");slideButton.type="button";slideButton.id="sa-slide";slideButton.className="control sa-slide-control";slideButton.innerHTML='<span class="sa-control-main">SLIDE</span><small class="sa-control-sub">STUN</small>';slideButton.setAttribute("aria-label","SLIDE - STUN");oldJump.replaceWith(slideButton)}
       const controlSpecs=[
         ["#sa-slide","SLIDE","STUN","sa-slide-control"],
         ["[data-key=block]","BERTAHAN","BLOCK","sa-block"],
@@ -94,10 +94,17 @@
       const moveControls=document.querySelector(".move-controls");if(moveControls)moveControls.style.display="none";
       const knob=$("sa-knob");let pointer=null;zone.setAttribute("role","application");zone.setAttribute("aria-label","Joystick kiri: kiri dan kanan untuk bergerak, arahkan ke atas untuk jump");
       let verticalActive=false;const set=e=>{const r=zone.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.29,len=Math.hypot(dx,dy)||1,n=Math.min(1,max/len),x=dx*n,y=dy*n;knob.style.transform="translate("+x+"px,"+y+"px)";input.axis=Math.abs(x/max)<CONFIG.deadZone?0:x/max;const upNow=y/max<-.42;if(upNow&&!verticalActive)input.jump=true;verticalActive=upNow};
-      zone.addEventListener("pointerdown",e=>{e.preventDefault();pointer=e.pointerId;zone.setPointerCapture(pointer);set(e)});
-      zone.addEventListener("pointermove",e=>{if(pointer===e.pointerId){e.preventDefault();set(e)}});
-      const release=e=>{if(pointer!==null&&e.pointerId===pointer){pointer=null;input.axis=0;verticalActive=false;knob.style.transform="translate(0,0)"}};
-      zone.addEventListener("pointerup",release);zone.addEventListener("pointercancel",release);
+      const release=()=>{pointer=null;input.axis=0;verticalActive=false;knob.style.transform="translate(0,0)"};
+      if(window.PointerEvent){
+        zone.addEventListener("pointerdown",e=>{e.preventDefault();pointer=e.pointerId;try{zone.setPointerCapture(pointer)}catch(_){}set(e)});
+        zone.addEventListener("pointermove",e=>{if(pointer===e.pointerId){e.preventDefault();set(e)}});
+        zone.addEventListener("pointerup",e=>{if(pointer===e.pointerId)release()});zone.addEventListener("pointercancel",e=>{if(pointer===e.pointerId)release()});zone.addEventListener("lostpointercapture",release);
+      }else{
+        const touchPoint=e=>({clientX:e.touches[0].clientX,clientY:e.touches[0].clientY});
+        zone.addEventListener("touchstart",e=>{e.preventDefault();if(e.touches.length)set(touchPoint(e))},{passive:false});
+        zone.addEventListener("touchmove",e=>{e.preventDefault();if(e.touches.length)set(touchPoint(e))},{passive:false});
+        zone.addEventListener("touchend",e=>{e.preventDefault();release()},{passive:false});zone.addEventListener("touchcancel",release,{passive:false});
+      }
     }
   }
 
@@ -153,8 +160,9 @@
       if(f.energy<cost){if(f.player)toast("ENERGY BELUM CUKUP");return}
       f.energy-=cost;f.skillGlow=.9;f.attackTimer=.62;f.skillCooldown=skill.cooldown??8;
       const skillColor=skill.color||(f.player?"#b59af7":"#ef7180");
-      skillEffect={x:f.x,y:f.y-60,face:f.face,color:skillColor,life:1.05,max:1.05,label:skill.name||"SHADOW SKILL"};
-      shake=Math.max(shake,7);flash=Math.max(flash,.11);
+      skillEffect={x:f.x,y:f.y-60,face:f.face,color:skillColor,life:1.35,max:1.35,label:skill.name||"SHADOW SKILL"};
+      f.state="skill";f.anim=0;setMessage((skill.name||"SHADOW SKILL").toUpperCase());
+      shake=Math.max(shake,9);flash=Math.max(flash,.16);
       particleBurst(f.x+f.face*24,f.y-58,skillColor,42,390);
       for(let i=0;i<16;i++){const a=(Math.PI*2*i)/16;particles.push({x:f.x,y:f.y-58,vx:Math.cos(a)*(90+Math.random()*120),vy:Math.sin(a)*(90+Math.random()*120),life:.55+Math.random()*.25,max:.8,size:2+Math.random()*3,color:skillColor})}
     }else if(kind==="heavy"){f.attackTimer=.43;f.heavyCooldown=1.25}
@@ -350,8 +358,10 @@
   $("restart").onclick=()=>resetGame(training);
   $("exit").onclick=()=>{active=false;paused=false;$("overlay").style.display="none";$("game").style.display="none";$("menu").style.display="flex";cancelAnimationFrame(raf)};
   document.querySelectorAll(".move-controls [data-key]").forEach(b=>bindHold(b,b.dataset.key));
-  document.querySelectorAll(".action-controls [data-key]").forEach(b=>bindHold(b,b.dataset.key==="attack"?"light":b.dataset.key,b.dataset.key!=="block"));
-  bindHold($("sa-skill"),"skill",true);
+  document.querySelectorAll(".action-controls [data-key]").forEach(b=>{if(b.dataset.key==="block")bindHold(b,"block");else if(b.dataset.key==="heavy")bindHold(b,"heavy",true);else if(b.dataset.key==="attack")bindHold(b,"light",true)});
+  // Queue one-shot touch actions on click so the game loop cannot miss a brief pointer hold.
+  const queueAction=(id,action)=>{const b=$(id);if(!b)return;b.addEventListener("click",e=>{e.preventDefault();if(!active||paused)return;input[action]=true;b.classList.add("active");setTimeout(()=>b.classList.remove("active"),130)})};
+  queueAction("sa-slide","slide");queueAction("sa-skill","skill");
   const keyMap={a:"left",arrowleft:"left",d:"right",arrowright:"right",w:"jump",arrowup:"jump",j:"light",k:"heavy",u:"skill"," ":"slide",l:"block"};
   window.addEventListener("keydown",e=>{const k=e.key.toLowerCase(),a=keyMap[k];if(a){e.preventDefault();input[a]=true}if(k==="escape"&&active)pause()},{passive:false});
   window.addEventListener("keyup",e=>{const a=keyMap[e.key.toLowerCase()];if(a)input[a]=false});
