@@ -37,8 +37,8 @@
     }
     const round=$("roundText");
     if(round&&!$("sa-combo")){
-      const c=document.createElement("div");c.id="sa-combo";c.style.cssText="margin-top:8px;color:#e5c17f;font:800 12px 'Barlow Condensed',sans-serif;letter-spacing:.18em;opacity:0;transition:opacity .15s";
-      c.textContent="";round.appendChild(c);
+      const c=document.createElement("div");c.id="sa-combo";c.style.cssText="position:absolute;z-index:3;top:calc(max(16px,env(safe-area-inset-top)) + 50px);left:50%;transform:translateX(-50%);color:#e5c17f;font:800 12px 'Barlow Condensed',sans-serif;letter-spacing:.18em;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap";
+      c.textContent="";$("game").appendChild(c);
     }
     const actions=document.querySelector(".action-controls");
     if(actions&&!$("sa-dodge")){
