@@ -12,6 +12,9 @@ Run the GitHub Pages build in landscape orientation. Test on desktop Safari/Chro
 - [ ] Confirm enemy AI attacks, wave progression, pause, restart, and return-to-menu.
 
 ## Touch and layout
+- [ ] Confirm the virtual joystick is fixed on the left side.
+- [ ] Confirm jump, dodge, block, weapon/heavy, skill, and light attack buttons are grouped on the right in a 3 × 2 layout.
+- [ ] Confirm the primary light-attack button sits at the lower-right thumb position.
 - [ ] Use the virtual joystick and every action button in landscape.
 - [ ] Confirm controls remain inside the safe area on iPhone/iPad.
 - [ ] Swipe over the arena and confirm the page does not scroll.
