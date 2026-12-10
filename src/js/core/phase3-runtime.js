@@ -12,7 +12,7 @@
   const CONFIG = { gravity: 1480, comboWindow: .78, skillCost: 40, dodgeCost: 18, deadZone: .16 };
   const input = { left:false, right:false, jump:false, light:false, heavy:false, skill:false, dodge:false, block:false, axis:0 };
   let W=0,H=0,dpr=1,raf=0,last=0,active=false,paused=false,training=false,wave=1;
-  let hero=null,enemy=null,combo=0,comboTime=0,shake=0,flash=0,elapsed=0,selectedCharacterId="wraith";
+  let hero=null,enemy=null,combo=0,comboTime=0,shake=0,flash=0,elapsed=0,selectedCharacterId="wraith",skillEffect=null,ending=null;
   const particles=[];
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const floorY=()=>H*.79;
@@ -143,8 +143,12 @@
     if(kind==="skill"){
       const skill=f.def.skill||{};const cost=skill.cost??CONFIG.skillCost;
       if(f.energy<cost){if(f.player)toast("ENERGY BELUM CUKUP");return}
-      f.energy-=cost;f.skillGlow=.62;f.attackTimer=.62;f.cooldown=skill.cooldown??.8;
-      particleBurst(f.x+f.face*20,f.y-58,f.player?"#b59af7":"#ef7180",28,330);
+      f.energy-=cost;f.skillGlow=.9;f.attackTimer=.62;f.cooldown=skill.cooldown??.8;
+      const skillColor=skill.color||(f.player?"#b59af7":"#ef7180");
+      skillEffect={x:f.x,y:f.y-60,face:f.face,color:skillColor,life:1.05,max:1.05,label:skill.name||"SHADOW SKILL"};
+      shake=Math.max(shake,7);flash=Math.max(flash,.11);
+      particleBurst(f.x+f.face*24,f.y-58,skillColor,42,390);
+      for(let i=0;i<16;i++){const a=(Math.PI*2*i)/16;particles.push({x:f.x,y:f.y-58,vx:Math.cos(a)* (90+Math.random()*120),vy:Math.sin(a)*(90+Math.random()*120),life:.55+Math.random()*.25,max:.8,size:2+Math.random()*3,color:skillColor})}
     }else{f.attackTimer=kind==="heavy"?.43:.29;f.cooldown=kind==="heavy"?.56:.32}
     f.attackKind=kind;f.attackHit=false;state(f,kind);
     if(f.player&&kind==="light"){combo=comboTime>0?Math.min(combo+1,3):1;comboTime=CONFIG.comboWindow;updateHud()}
@@ -236,26 +240,84 @@
     ctx.restore();
   }
   function drawParticles(dt){for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.12,dt);p.vy=p.vy*.98+240*dt;if(p.life<=0){particles.splice(i,1);continue}ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.globalAlpha=1}
-  function render(t,dt){ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake=Math.max(0,shake-dt*35)}drawBackground(t);if(hero&&enemy){drawFighter(hero);drawFighter(enemy)}drawParticles(dt);if(flash>0){ctx.fillStyle="#b8f6ff";ctx.globalAlpha=flash*2;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;flash-=dt}ctx.restore()}
+  function drawSkillEffect(dt){
+    if(!skillEffect)return;
+    const e=skillEffect;e.life=Math.max(0,e.life-dt);const p=1-e.life/e.max;
+    if(e.life<=0){skillEffect=null;return}
+    const x=e.x+e.face*(p*72),y=e.y,alpha=Math.sin(Math.PI*Math.min(1,p*1.15))*.9;
+    ctx.save();ctx.globalCompositeOperation="screen";ctx.translate(x,y);ctx.scale(e.face,1);
+    for(let ring=0;ring<3;ring++){
+      const radius=24+p*145+ring*13;
+      ctx.globalAlpha=alpha*(1-ring*.2);ctx.strokeStyle=e.color;ctx.lineWidth=Math.max(1,5-p*3-ring);
+      ctx.beginPath();ctx.ellipse(0,0,radius,radius*.42,0,-Math.PI*.78,Math.PI*.78);ctx.stroke();
+    }
+    const glow=ctx.createRadialGradient(0,0,2,0,0,48+p*42);glow.addColorStop(0,e.color+"bb");glow.addColorStop(1,e.color+"00");
+    ctx.globalAlpha=alpha*.8;ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,55+p*38,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=alpha;ctx.strokeStyle="#ffffff";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-18,12);ctx.quadraticCurveTo(25,-72-p*34,112,-25-p*12);ctx.stroke();
+    ctx.globalAlpha=alpha*.85;ctx.fillStyle=e.color;ctx.font="900 12px 'Barlow Condensed',sans-serif";ctx.textAlign="center";ctx.fillText(e.label.toUpperCase(),0,-88-p*20);
+    ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+  }
+  function drawEnding(){
+    if(!ending)return;
+    const win=ending.type==="win",p=clamp(ending.time/ending.duration,0,1),fade=Math.min(1,p*3,(1-p)*3+0.25);
+    const cx=W*.5,cy=H*.43,r=Math.max(W,H)*.72;
+    const wash=ctx.createRadialGradient(cx,cy,8,cx,cy,r);
+    wash.addColorStop(0,win?"#e9bd6b25":"#c32d4828");wash.addColorStop(1,"#03050bdc");
+    ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(p*(win?.16:-.12));
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI*2/24,inner=win?55:30,outer=r;
+      ctx.beginPath();ctx.moveTo(Math.cos(a)*inner,Math.sin(a)*inner);ctx.lineTo(Math.cos(a+.035)*outer,Math.sin(a+.035)*outer);ctx.lineTo(Math.cos(a-.035)*outer,Math.sin(a-.035)*outer);ctx.closePath();
+      ctx.fillStyle=win?"#f4d28a":"#d84b62";ctx.globalAlpha=(win?.12:.09)*Math.sin(Math.PI*p);ctx.fill();
+    }
+    ctx.restore();ctx.globalAlpha=1;
+    const pulse=1+Math.sin(p*Math.PI*5)*.018;
+    ctx.save();ctx.translate(cx,H*.43);ctx.scale(pulse,pulse);
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="900 "+Math.min(88,Math.max(42,W*.105))+"px 'Barlow Condensed',sans-serif";
+    ctx.shadowColor=win?"#f2c879":"#e0445d";ctx.shadowBlur=34;
+    ctx.fillStyle=win?"#ffe6ad":"#ffd0d6";ctx.globalAlpha=clamp(p*5,0,1);ctx.fillText(win?"VICTORY":"DEFEAT",0,0);
+    ctx.shadowBlur=0;ctx.font="700 11px Inter,sans-serif";ctx.letterSpacing="4px";ctx.fillStyle=win?"#e8c98f":"#e99aa6";ctx.fillText(win?"WAVE "+String(wave).padStart(2,"0")+" CLEARED":"THE SHADOWS CLAIM THIS ROUND",0,48);
+    ctx.restore();ctx.globalAlpha=1;
+  }
+  function render(t,dt){ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake=Math.max(0,shake-dt*35)}drawBackground(t);if(hero&&enemy){drawFighter(hero);drawFighter(enemy)}drawSkillEffect(dt);drawParticles(dt);if(flash>0){ctx.fillStyle="#b8f6ff";ctx.globalAlpha=flash*2;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;flash-=dt}drawEnding();ctx.restore()}
+  function showFinishOverlay(){
+    const won=endingResult==="win";$("game").classList.remove("cinematic");
+    $("overlay").style.display="flex";$("overlay").classList.toggle("sa-victory",won);$("overlay").classList.toggle("sa-defeat",!won);
+    $("dialogEyebrow").textContent=won?"WAVE CLEARED":"DEFEAT";
+    $("dialogTitle").textContent=won?"VICTORY":"RISE AGAIN";
+    $("dialogText").textContent=won?"Gelombang "+wave+" berhasil dilewati. Siap menghadapi lawan berikutnya?":"Pertarungan selesai. Atur strategi dan coba lagi.";
+    $("resume").textContent=won&&!training?"Wave berikutnya ↗":"Coba lagi ↗";
+  }
+  let endingResult="win";
   function finish(){
-    active=false;paused=true;$("overlay").style.display="flex";
-    $("dialogEyebrow").textContent=hero.hp>0?"WAVE CLEARED":"DEFEAT";
-    $("dialogTitle").textContent=hero.hp>0?"Victory.":"Rise again.";
-    $("dialogText").textContent=hero.hp>0?"Gelombang "+wave+" berhasil dilewati. Siap menghadapi lawan berikutnya?":"Pertarungan selesai. Atur strategi dan coba lagi.";
-    $("resume").textContent=hero.hp>0&&!training?"Wave berikutnya ↗":"Coba lagi ↗";
+    if(ending)return;
+    endingResult=hero.hp>0?"win":"loss";
+    ending={type:endingResult,time:0,duration:2.45};
+    $("overlay").style.display="none";$("game").classList.add("cinematic");
+    input.left=input.right=input.jump=input.light=input.heavy=input.skill=input.dodge=input.block=false;input.axis=0;
+    skillEffect=null;shake=endingResult==="win"?13:18;flash=endingResult==="win"?.18:.1;
+    const color=endingResult==="win"?"#f4cf83":"#e35b72";
+    particleBurst(W*.5,H*.43,color,endingResult==="win"?85:58,endingResult==="win"?420:260);
+    for(let i=0;i<36;i++){const a=Math.PI*2*i/36;particles.push({x:W*.5,y:H*.43,vx:Math.cos(a)*(100+Math.random()*250),vy:Math.sin(a)*(100+Math.random()*250),life:.9+Math.random()*.8,max:1.7,size:2+Math.random()*3,color})}
+    active=true;paused=false;
   }
   function tick(ts){
     raf=requestAnimationFrame(tick);if(!active||paused)return;
     const dt=Math.min((ts-last)/1000,.033);last=ts;elapsed+=dt;
     if(!hero||!enemy)return;
+    if(ending){
+      ending.time+=dt;render(ts/1000,dt);
+      if(ending.time>=ending.duration){active=false;paused=true;showFinishOverlay();ending=null}
+      return;
+    }
     updateFighter(hero,dt,enemy);updateFighter(enemy,dt,hero);
     comboTime=Math.max(0,comboTime-dt);if(comboTime===0&&combo!==0){combo=0;updateHud()}
     if(enemy.hp<=0){enemy.dead=true;finish()}else if(hero.hp<=0){hero.dead=true;finish()}
     render(ts/1000,dt);
     if(Math.random()<dt*.7)particles.push({x:Math.random()*W,y:H*.6+Math.random()*H*.18,vx:-8+Math.random()*16,vy:-8,life:1.2,max:1.2,size:1,color:"#a9cbd0"});
   }
-  function resetGame(isTraining){training=isTraining;wave=1;$("menu").style.display="none";$("game").style.display="block";$("overlay").style.display="none";resize();spawn();active=true;paused=false;last=performance.now();setMessage(training?"TRAINING":"WAVE 01");cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
-  function nextWave(){wave++;spawn();$("overlay").style.display="none";paused=false;active=true;last=performance.now();setMessage("WAVE "+String(wave).padStart(2,"0"))}
+  function resetGame(isTraining){ending=null;skillEffect=null;$("game").classList.remove("cinematic");$("overlay").classList.remove("sa-victory","sa-defeat");training=isTraining;wave=1;$("menu").style.display="none";$("game").style.display="block";$("overlay").style.display="none";resize();spawn();active=true;paused=false;last=performance.now();setMessage(training?"TRAINING":"WAVE 01");cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+  function nextWave(){ending=null;$("game").classList.remove("cinematic");$("overlay").classList.remove("sa-victory","sa-defeat");wave++;spawn();$("overlay").style.display="none";paused=false;active=true;last=performance.now();setMessage("WAVE "+String(wave).padStart(2,"0"))}
   function pause(){if(!active)return;paused=true;$("overlay").style.display="flex";$("dialogEyebrow").textContent="PAUSED";$("dialogTitle").textContent="Take a breath.";$("dialogText").textContent="Pertandingan dijeda. Siap kembali ke arena?";$("resume").textContent="Lanjutkan ↗"}
   function bindHold(el,action,oneShot=false){
     if(!el)return;
@@ -285,7 +347,7 @@
   document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
   addHud();resize();
   const style=document.createElement("style");style.textContent="html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#app{position:fixed;inset:0;overflow:hidden}button,canvas{touch-action:none;-webkit-tap-highlight-color:transparent}@media(hover:none) and (pointer:coarse){#sa-stick{display:block!important}.move-controls{display:none!important}}";
-  style.textContent+="#sa-character-select{margin-top:18px;max-width:440px}.sa-select-label{font-size:9px;letter-spacing:.2em;color:#9aa8ba;margin-bottom:8px;font-weight:800}.sa-character-list{display:flex;gap:8px}.sa-character-option{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #ffffff25;background:#ffffff08;text-align:left;color:#eef4fa}.sa-character-option.selected{border-color:#82e6f2;background:#82e6f218;box-shadow:inset 0 0 0 1px #82e6f233}.sa-character-mark{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#172838;border:1px solid #ffffff25;color:#82e6f2;font:900 20px \"Barlow Condensed\",sans-serif}.sa-character-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.sa-character-copy b{font:800 13px \"Barlow Condensed\",sans-serif;letter-spacing:.1em}.sa-character-copy small{font:500 8px Inter;color:#9aa8ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:650px){#sa-character-select{margin-top:12px}.sa-character-option{padding:7px;gap:6px}.sa-character-mark{width:28px;height:28px;flex-basis:28px}}";style.textContent+=".action-controls .control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.05;padding:4px}.sa-control-main{font:900 10px 'Barlow Condensed',sans-serif;letter-spacing:.06em}.sa-control-sub{font:700 7px Inter,sans-serif;letter-spacing:.1em;opacity:.68}.sa-attack{border-color:#f08c9a!important;background:linear-gradient(145deg,#762b3c,#30131f)!important}.sa-weapon{border-color:#d8b879!important;background:linear-gradient(145deg,#514326,#211b12)!important}.sa-skill-control{border-color:#b59af7!important;background:linear-gradient(145deg,#443276,#17132a)!important}.sa-jump{border-color:#83c9d5!important}.sa-block{border-color:#9aa8b8!important}.sa-dodge-control{border-color:#83e5f3!important}@media(hover:none) and (pointer:coarse){#bottom-hud{left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));padding:0 12px;justify-content:flex-end}.controls{width:100%;justify-content:flex-end;align-items:flex-end}.action-controls{display:grid;grid-template-columns:repeat(3,clamp(48px,7.5vw,60px));grid-template-rows:repeat(2,clamp(48px,7.5vw,60px));gap:7px;justify-content:end;align-items:stretch}.action-controls .control{width:100%;height:100%;min-width:0;border-radius:14px}.action-controls [data-key=jump]{grid-column:1;grid-row:1}.action-controls #sa-dodge{grid-column:2;grid-row:1}.action-controls [data-key=block]{grid-column:3;grid-row:1}.action-controls [data-key=heavy]{grid-column:1;grid-row:2}.action-controls #sa-skill{grid-column:2;grid-row:2}.action-controls [data-key=attack]{grid-column:3;grid-row:2}#sa-stick{display:block!important;left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 8px);width:clamp(112px,17vw,148px);height:clamp(112px,17vw,148px)}.move-controls{display:none!important}}@media(hover:none) and (pointer:coarse) and (max-height:430px){.action-controls{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px}#sa-stick{width:112px;height:112px}}";document.head.appendChild(style);
+  style.textContent+="#sa-character-select{margin-top:18px;max-width:440px}.sa-select-label{font-size:9px;letter-spacing:.2em;color:#9aa8ba;margin-bottom:8px;font-weight:800}.sa-character-list{display:flex;gap:8px}.sa-character-option{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #ffffff25;background:#ffffff08;text-align:left;color:#eef4fa}.sa-character-option.selected{border-color:#82e6f2;background:#82e6f218;box-shadow:inset 0 0 0 1px #82e6f233}.sa-character-mark{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#172838;border:1px solid #ffffff25;color:#82e6f2;font:900 20px \"Barlow Condensed\",sans-serif}.sa-character-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.sa-character-copy b{font:800 13px \"Barlow Condensed\",sans-serif;letter-spacing:.1em}.sa-character-copy small{font:500 8px Inter;color:#9aa8ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:650px){#sa-character-select{margin-top:12px}.sa-character-option{padding:7px;gap:6px}.sa-character-mark{width:28px;height:28px;flex-basis:28px}}";style.textContent+="#game.cinematic .hud,#game.cinematic #bottom-hud{opacity:0;transition:opacity .25s;pointer-events:none}#overlay.sa-victory .dialog{border-color:#e8c98f88;box-shadow:0 0 70px #c99c4b35,0 25px 90px #0009}#overlay.sa-defeat .dialog{border-color:#e35b7288;box-shadow:0 0 70px #c13b5035,0 25px 90px #0009}#overlay .dialog{animation:sa-result-in .55s cubic-bezier(.16,1,.3,1) both}@keyframes sa-result-in{from{opacity:0;transform:translateY(22px) scale(.94);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}"+".action-controls .control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.05;padding:4px}.sa-control-main{font:900 10px 'Barlow Condensed',sans-serif;letter-spacing:.06em}.sa-control-sub{font:700 7px Inter,sans-serif;letter-spacing:.1em;opacity:.68}.sa-attack{border-color:#f08c9a!important;background:linear-gradient(145deg,#762b3c,#30131f)!important}.sa-weapon{border-color:#d8b879!important;background:linear-gradient(145deg,#514326,#211b12)!important}.sa-skill-control{border-color:#b59af7!important;background:linear-gradient(145deg,#443276,#17132a)!important}.sa-jump{border-color:#83c9d5!important}.sa-block{border-color:#9aa8b8!important}.sa-dodge-control{border-color:#83e5f3!important}@media(hover:none) and (pointer:coarse){#bottom-hud{left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));padding:0 12px;justify-content:flex-end}.controls{width:100%;justify-content:flex-end;align-items:flex-end}.action-controls{display:grid;grid-template-columns:repeat(3,clamp(48px,7.5vw,60px));grid-template-rows:repeat(2,clamp(48px,7.5vw,60px));gap:7px;justify-content:end;align-items:stretch}.action-controls .control{width:100%;height:100%;min-width:0;border-radius:14px}.action-controls [data-key=jump]{grid-column:1;grid-row:1}.action-controls #sa-dodge{grid-column:2;grid-row:1}.action-controls [data-key=block]{grid-column:3;grid-row:1}.action-controls [data-key=heavy]{grid-column:1;grid-row:2}.action-controls #sa-skill{grid-column:2;grid-row:2}.action-controls [data-key=attack]{grid-column:3;grid-row:2}#sa-stick{display:block!important;left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 8px);width:clamp(112px,17vw,148px);height:clamp(112px,17vw,148px)}.move-controls{display:none!important}}@media(hover:none) and (pointer:coarse) and (max-height:430px){.action-controls{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px}#sa-stick{width:112px;height:112px}}";document.head.appendChild(style);
   const title=document.querySelector(".eyebrow");if(title)title.textContent="Phase 03 · Advanced combat";
   document.title="SHADOW ARENA — Phase 3";
 })();
