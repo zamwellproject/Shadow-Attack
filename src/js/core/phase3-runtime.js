@@ -89,7 +89,7 @@
     if(touch&&!$("sa-stick")){
       const zone=document.createElement("div");zone.id="sa-stick";
       zone.style.cssText="position:absolute;left:clamp(14px,4vw,48px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);width:clamp(112px,16vw,150px);height:clamp(112px,16vw,150px);border-radius:50%;border:1px solid #ffffff35;background:#c4e6f012;z-index:4;touch-action:none;display:none;pointer-events:auto";
-      zone.innerHTML='<div style="position:absolute;inset:15%;border:1px solid #ffffff26;border-radius:50%;display:grid;place-items:center"><div id="sa-knob" style="width:42%;height:42%;border:1px solid #a8e9f2;background:linear-gradient(145deg,#284454,#111c2b);border-radius:50%;box-shadow:0 5px 20px #0008"></div></div>';
+      zone.innerHTML='<div style="position:absolute;inset:15%;border:1px solid #ffffff26;border-radius:50%;display:grid;place-items:center"><div id="sa-knob" style="width:42%;height:42%;border:1px solid #a8e9f2;background:linear-gradient(145deg,#284454,#111c2b);border-radius:50%;box-shadow:0 5px 20px #0008"></div></div><div id="sa-jump-cd" style="position:absolute;top:7px;left:0;right:0;text-align:center;color:#a8e9f2;font:800 8px Inter;letter-spacing:.14em">JUMP</div>';
       $("game").appendChild(zone);
       const moveControls=document.querySelector(".move-controls");if(moveControls)moveControls.style.display="none";
       const knob=$("sa-knob");let pointer=null;zone.setAttribute("role","application");zone.setAttribute("aria-label","Joystick kiri untuk bergerak ke kiri dan kanan");
@@ -111,7 +111,7 @@
     this.def=def;this.x=x;this.y=floorY();this.vx=0;this.vy=0;this.hp=def.stats.health;this.maxHp=this.hp;
     this.energy=100;this.player=player;this.face=player?1:-1;this.onGround=true;this.state="idle";this.anim=0;
     this.attackTimer=0;this.attackKind="light";this.attackHit=false;this.hurt=0;this.block=false;
-    this.cooldown=0;this.skillCooldown=0;this.heavyCooldown=0;this.slideCooldown=0;this.slideTimer=0;this.slideHit=false;this.dodgeTimer=0;this.invuln=0;this.dead=false;this.aiClock=0;this.skillGlow=0;
+    this.cooldown=0;this.jumpCooldown=0;this.skillCooldown=0;this.heavyCooldown=0;this.slideCooldown=0;this.slideTimer=0;this.slideHit=false;this.dodgeTimer=0;this.invuln=0;this.dead=false;this.aiClock=0;this.skillGlow=0;
     this.speed=def.stats.speed;this.sprite=null;this.spriteFailed=false;this.frame=0;
     if(def.assets?.sprite){assets.image(def.assets.sprite).then(img=>{this.sprite=img}).catch(()=>{this.spriteFailed=true})}
   }
@@ -124,7 +124,7 @@
     enemy.speed=training?170:Math.min(115+wave*5,175);
     combo=0;comboTime=0;particles.length=0;updateHud();
   }
-  function updateCooldownUI(){if(!hero)return;const map=[["sa-skill","skillCooldown","ENERGY"],["sa-slide","slideCooldown","STUN"],["[data-key=heavy]","heavyCooldown","HEAVY"]];map.forEach(([selector,key,label])=>{const button=selector.startsWith("[")?document.querySelector(selector):$(selector);if(!button)return;const sub=button.querySelector(".sa-control-sub");if(!sub)return;const value=hero[key]||0;sub.textContent=value>0?"CD "+value.toFixed(1)+"s":label;button.classList.toggle("on-cooldown",value>0)})}
+  function updateCooldownUI(){if(!hero)return;const map=[["sa-skill","skillCooldown","ENERGY"],["sa-slide","slideCooldown","STUN"],["[data-key=heavy]","heavyCooldown","HEAVY"]];const jumpLabel=$("sa-jump-cd");if(jumpLabel)jumpLabel.textContent=hero.jumpCooldown>0?"JUMP "+hero.jumpCooldown.toFixed(1)+"s":"JUMP";map.forEach(([selector,key,label])=>{const button=selector.startsWith("[")?document.querySelector(selector):$(selector);if(!button)return;const sub=button.querySelector(".sa-control-sub");if(!sub)return;const value=hero[key]||0;sub.textContent=value>0?"CD "+value.toFixed(1)+"s":label;button.classList.toggle("on-cooldown",value>0)})}
   function updateHud(){
     if(!hero||!enemy)return;
     const heroLabel=document.querySelector(".player-hud:not(.enemy-hud) .hud-top span:first-child");
@@ -137,7 +137,7 @@
     const c=$("sa-combo");if(c){c.textContent=combo>1?combo+" HIT COMBO":"";c.style.opacity=combo>1?"1":"0"}updateCooldownUI();
   }
   function state(f,s){f.state=s;f.anim=0;f.frame=0}
-  function jump(f){if(f.onGround&&!f.dead&&f.hurt<=0&&f.slideTimer<=0){f.vy=-560;f.onGround=false;state(f,"jump");particleBurst(f.x,f.y-4,f.player?"#82e6f2":"#ef7180",7,105);shake=Math.max(shake,2)}}
+  function jump(f){if(f.onGround&&!f.dead&&f.hurt<=0&&f.slideTimer<=0&&f.jumpCooldown<=0){f.jumpCooldown=.65;f.vy=-560;f.onGround=false;state(f,"jump");particleBurst(f.x,f.y-4,f.player?"#82e6f2":"#ef7180",7,105);shake=Math.max(shake,2);updateCooldownUI()}}
   function slide(f){if(f.dead||f.hurt>0||f.slideTimer>0||f.slideCooldown>0||!f.onGround)return;if(f.energy<12){if(f.player)toast("ENERGY BELUM CUKUP");return}f.energy-=12;f.slideTimer=.38;f.slideCooldown=3.5;f.slideHit=false;f.invuln=.12;f.vx=f.face*690;state(f,"slide");particleBurst(f.x-f.face*12,f.y-22,f.player?"#82e6f2":"#ef7180",18,190);shake=Math.max(shake,4);if(f.player)updateHud()}
   function attack(f,kind){
     if(kind==="skill"&&f.player){
@@ -181,7 +181,7 @@
   }
   function updateFighter(f,dt,opponent){
     f.anim+=dt;f.hurt=Math.max(0,f.hurt-dt);f.cooldown=Math.max(0,f.cooldown-dt);
-    f.skillCooldown=Math.max(0,f.skillCooldown-dt);f.heavyCooldown=Math.max(0,f.heavyCooldown-dt);f.slideCooldown=Math.max(0,f.slideCooldown-dt);
+    f.jumpCooldown=Math.max(0,f.jumpCooldown-dt);f.skillCooldown=Math.max(0,f.skillCooldown-dt);f.heavyCooldown=Math.max(0,f.heavyCooldown-dt);f.slideCooldown=Math.max(0,f.slideCooldown-dt);
     f.slideTimer=Math.max(0,f.slideTimer-dt);f.dodgeTimer=Math.max(0,f.dodgeTimer-dt);f.invuln=Math.max(0,f.invuln-dt);f.skillGlow=Math.max(0,f.skillGlow-dt);
     if(f.attackTimer>0){f.attackTimer=Math.max(0,f.attackTimer-dt);resolveHit(f,opponent)}
     if(f.dead){f.vx*=Math.pow(.03,dt);f.state="dead";return}
