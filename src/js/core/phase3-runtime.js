@@ -16,7 +16,7 @@
   const particles=[];
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const floorY=()=>H*.79;
-  const touch=matchMedia("(pointer:coarse)").matches;
+  const touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 
   function resize(){
     dpr=Math.min(window.devicePixelRatio||1,2);
@@ -69,13 +69,30 @@
       $("sa-skill").style.background="linear-gradient(145deg,#443276ed,#17132aed)";
       $("sa-dodge").style.fontSize="10px";
     }
+    if(actions){
+      const controlSpecs=[
+        ["[data-key=jump]","LOMPAT","JUMP","sa-jump"],
+        ["[data-key=block]","BERTAHAN","BLOCK","sa-block"],
+        ["#sa-dodge","HINDAR","DODGE","sa-dodge-control"],
+        ["[data-key=heavy]","SENJATA","HEAVY","sa-weapon"],
+        ["#sa-skill","SKILL","ENERGY","sa-skill-control"],
+        ["[data-key=attack]","SERANG","LIGHT","sa-attack"]
+      ];
+      controlSpecs.forEach(([selector,label,sub,cls])=>{
+        const b=actions.querySelector(selector);if(!b)return;
+        b.classList.add(cls);b.setAttribute("aria-label",label+" - "+sub);
+        b.innerHTML='<span class="sa-control-main">'+label+'</span><small class="sa-control-sub">'+sub+'</small>';
+      });
+      const order=["[data-key=jump]","#sa-dodge","[data-key=block]","[data-key=heavy]","#sa-skill","[data-key=attack]"];
+      order.forEach(selector=>{const b=actions.querySelector(selector);if(b)actions.appendChild(b)});
+    }
     if(touch&&!$("sa-stick")){
       const zone=document.createElement("div");zone.id="sa-stick";
-      zone.style.cssText="position:absolute;left:clamp(14px,4vw,48px);bottom:clamp(16px,5vh,38px);width:clamp(112px,16vw,150px);height:clamp(112px,16vw,150px);border-radius:50%;border:1px solid #ffffff35;background:#c4e6f012;z-index:4;touch-action:none;display:none;pointer-events:auto";
+      zone.style.cssText="position:absolute;left:clamp(14px,4vw,48px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);width:clamp(112px,16vw,150px);height:clamp(112px,16vw,150px);border-radius:50%;border:1px solid #ffffff35;background:#c4e6f012;z-index:4;touch-action:none;display:none;pointer-events:auto";
       zone.innerHTML='<div style="position:absolute;inset:15%;border:1px solid #ffffff26;border-radius:50%;display:grid;place-items:center"><div id="sa-knob" style="width:42%;height:42%;border:1px solid #a8e9f2;background:linear-gradient(145deg,#284454,#111c2b);border-radius:50%;box-shadow:0 5px 20px #0008"></div></div>';
       $("game").appendChild(zone);
       const moveControls=document.querySelector(".move-controls");if(moveControls)moveControls.style.display="none";
-      const knob=$("sa-knob");let pointer=null;
+      const knob=$("sa-knob");let pointer=null;zone.setAttribute("role","application");zone.setAttribute("aria-label","Joystick kiri untuk bergerak ke kiri dan kanan");
       const set=e=>{const r=zone.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.29,len=Math.hypot(dx,dy)||1,n=Math.min(1,max/len),x=dx*n,y=dy*n;knob.style.transform="translate("+x+"px,"+y+"px)";input.axis=Math.abs(x/max)<CONFIG.deadZone?0:x/max};
       zone.addEventListener("pointerdown",e=>{e.preventDefault();pointer=e.pointerId;zone.setPointerCapture(pointer);set(e)});
       zone.addEventListener("pointermove",e=>{if(pointer===e.pointerId){e.preventDefault();set(e)}});
@@ -268,7 +285,7 @@
   document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
   addHud();resize();
   const style=document.createElement("style");style.textContent="html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#app{position:fixed;inset:0;overflow:hidden}button,canvas{touch-action:none;-webkit-tap-highlight-color:transparent}@media(hover:none) and (pointer:coarse){#sa-stick{display:block!important}.move-controls{display:none!important}}";
-  style.textContent+="#sa-character-select{margin-top:18px;max-width:440px}.sa-select-label{font-size:9px;letter-spacing:.2em;color:#9aa8ba;margin-bottom:8px;font-weight:800}.sa-character-list{display:flex;gap:8px}.sa-character-option{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #ffffff25;background:#ffffff08;text-align:left;color:#eef4fa}.sa-character-option.selected{border-color:#82e6f2;background:#82e6f218;box-shadow:inset 0 0 0 1px #82e6f233}.sa-character-mark{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#172838;border:1px solid #ffffff25;color:#82e6f2;font:900 20px \"Barlow Condensed\",sans-serif}.sa-character-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.sa-character-copy b{font:800 13px \"Barlow Condensed\",sans-serif;letter-spacing:.1em}.sa-character-copy small{font:500 8px Inter;color:#9aa8ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:650px){#sa-character-select{margin-top:12px}.sa-character-option{padding:7px;gap:6px}.sa-character-mark{width:28px;height:28px;flex-basis:28px}}";document.head.appendChild(style);
+  style.textContent+="#sa-character-select{margin-top:18px;max-width:440px}.sa-select-label{font-size:9px;letter-spacing:.2em;color:#9aa8ba;margin-bottom:8px;font-weight:800}.sa-character-list{display:flex;gap:8px}.sa-character-option{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #ffffff25;background:#ffffff08;text-align:left;color:#eef4fa}.sa-character-option.selected{border-color:#82e6f2;background:#82e6f218;box-shadow:inset 0 0 0 1px #82e6f233}.sa-character-mark{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#172838;border:1px solid #ffffff25;color:#82e6f2;font:900 20px \"Barlow Condensed\",sans-serif}.sa-character-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.sa-character-copy b{font:800 13px \"Barlow Condensed\",sans-serif;letter-spacing:.1em}.sa-character-copy small{font:500 8px Inter;color:#9aa8ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:650px){#sa-character-select{margin-top:12px}.sa-character-option{padding:7px;gap:6px}.sa-character-mark{width:28px;height:28px;flex-basis:28px}}";style.textContent+=".action-controls .control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.05;padding:4px}.sa-control-main{font:900 10px 'Barlow Condensed',sans-serif;letter-spacing:.06em}.sa-control-sub{font:700 7px Inter,sans-serif;letter-spacing:.1em;opacity:.68}.sa-attack{border-color:#f08c9a!important;background:linear-gradient(145deg,#762b3c,#30131f)!important}.sa-weapon{border-color:#d8b879!important;background:linear-gradient(145deg,#514326,#211b12)!important}.sa-skill-control{border-color:#b59af7!important;background:linear-gradient(145deg,#443276,#17132a)!important}.sa-jump{border-color:#83c9d5!important}.sa-block{border-color:#9aa8b8!important}.sa-dodge-control{border-color:#83e5f3!important}@media(hover:none) and (pointer:coarse){#bottom-hud{left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));padding:0 12px;justify-content:flex-end}.controls{width:100%;justify-content:flex-end;align-items:flex-end}.action-controls{display:grid;grid-template-columns:repeat(3,clamp(48px,7.5vw,60px));grid-template-rows:repeat(2,clamp(48px,7.5vw,60px));gap:7px;justify-content:end;align-items:stretch}.action-controls .control{width:100%;height:100%;min-width:0;border-radius:14px}.action-controls [data-key=jump]{grid-column:1;grid-row:1}.action-controls #sa-dodge{grid-column:2;grid-row:1}.action-controls [data-key=block]{grid-column:3;grid-row:1}.action-controls [data-key=heavy]{grid-column:1;grid-row:2}.action-controls #sa-skill{grid-column:2;grid-row:2}.action-controls [data-key=attack]{grid-column:3;grid-row:2}#sa-stick{display:block!important;left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 8px);width:clamp(112px,17vw,148px);height:clamp(112px,17vw,148px)}.move-controls{display:none!important}}@media(hover:none) and (pointer:coarse) and (max-height:430px){.action-controls{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px}#sa-stick{width:112px;height:112px}}";document.head.appendChild(style);
   const title=document.querySelector(".eyebrow");if(title)title.textContent="Phase 03 · Advanced combat";
   document.title="SHADOW ARENA — Phase 3";
 })();
