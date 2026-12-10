@@ -1,0 +1,19 @@
+/* SHADOW ARENA — shared design tokens and global interaction rules.
+   Keep game-specific layout styles in index.html until the UI extraction step. */
+:root {
+  color-scheme: dark;
+  --sa-bg: #080a10;
+  --sa-panel: #111722;
+  --sa-line: #ffffff20;
+  --sa-cyan: #83e5f3;
+  --sa-red: #f16b76;
+  --sa-gold: #d8b879;
+  --sa-muted: #98a5b7;
+}
+html, body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button, canvas {
+  -webkit-touch-callout: none;
+}
