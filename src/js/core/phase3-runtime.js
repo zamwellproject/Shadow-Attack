@@ -50,6 +50,7 @@
       Object.values(registry).forEach(def=>{
         const b=document.createElement("button");b.type="button";b.className="sa-character-option";b.dataset.character=def.id;
         const mark=document.createElement("span");mark.className="sa-character-mark";mark.textContent=def.name.slice(0,1);
+        if(def.assets?.portrait){assets.image(def.assets.portrait).then(img=>{mark.textContent="";const portrait=document.createElement("img");portrait.src=img.src;portrait.alt=def.name;portrait.style.cssText="width:100%;height:100%;object-fit:cover";mark.appendChild(portrait)}).catch(()=>{})}
         const copy=document.createElement("span");copy.className="sa-character-copy";
         const name=document.createElement("b");name.textContent=def.name;
         const detail=document.createElement("small");detail.textContent=def.faction+" · "+(def.skill?.name||"Special Skill");
