@@ -38,3 +38,17 @@ Online multiplayer is not part of Phase 3. Do not treat local AI combat as netwo
 - [ ] Basic light attack remains free of a cooldown timer.
 - [ ] Wave intro sequence completes before combat resumes; victory/defeat cinematic remains intact.
 - [ ] Verify touch controls with both portrait rotation prompt and landscape gameplay.
+
+
+## Phase 4 — Mobile controls, Jump, Slide, cooldown & cinematic QA
+
+- [ ] On touch devices in landscape, joystick stays at lower-left and action cluster stays at lower-right.
+- [ ] On short landscape viewports (including height below 360px), all action buttons remain visible above the safe-area inset.
+- [ ] Push joystick upward to trigger Jump; return to neutral before triggering another jump.
+- [ ] Left/right joystick movement remains independent from the vertical Jump gesture.
+- [ ] Slide is available from its dedicated button and Space on keyboard.
+- [ ] Slide that connects shows a visible STUN cue, hit particles, and a brief impact pause; the opponent is interrupted for about 0.82 seconds.
+- [ ] Jump, Slide, Heavy, and character Skill each show their own cooldown.
+- [ ] Basic Attack remains available without a cooldown timer.
+- [ ] Wave intro and victory/defeat cinematic complete without hiding the result controls.
+- [ ] Repeat on iPhone/iPad Safari and desktop keyboard; verify no browser page scroll or zoom during combat.
