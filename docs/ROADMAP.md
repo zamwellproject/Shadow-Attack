@@ -6,8 +6,12 @@
 - [x] Landscape-first arena layout and touch gesture suppression (browser/OS-level gestures may still vary by device).
 - [x] Procedural silhouette fallback and sprite-sheet playback hook for combat states.
 - [ ] Cross-device gameplay QA and balance tuning.
+- [x] Mobile action layout respects safe areas; joystick left/right movement with upward jump.
+- [x] Slide replaces the jump button and applies a short stun on a successful collision.
+- [x] Independent cooldowns for jump, slide, heavy attack, and character skill; basic attack has no cooldown timer.
+- [x] Cinematic wave-intro sequence and cooldown feedback on controls.
 
-## Phase 4 — Character animation and assets
+## Phase 4 — Combat feel and character assets
 - [x] Connect sprite-sheet animation playback to fighter states when a valid sheet is present.
 - [x] Define a fixed sprite-sheet contract and per-character animation rows.
 - [ ] Character selection and per-character move data.
