@@ -14,7 +14,7 @@ GitHub Pages serves `index.html` from the repository root. Keep that path stable
 ## Character onboarding
 1. Create `assets/characters/<character-id>/`.
 2. Add portrait, preview, and sprite sheet when available.
-3. Add a definition to `src/js/data/characters.js`.
+3. Add a definition to `src/js/data/characters.js`, including stats, skill metadata, and animation rows. The menu selector is generated from this registry.
 4. Keep animation names consistent: idle, run, jump, attack, heavy, hurt, block, skill. Use the 8 × 8 sprite-sheet contract documented in `assets/README.md`.
 5. Missing assets must not prevent the game from loading.
 
